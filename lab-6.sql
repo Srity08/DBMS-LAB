@@ -1,0 +1,144 @@
+CREATE DATABASE University_DB;
+USE University_DB;
+
+CREATE TABLE department (
+    dept_name VARCHAR(20),
+    building VARCHAR(15),
+    budget NUMERIC(12,2),
+    PRIMARY KEY (dept_name)
+);
+CREATE TABLE instructor (
+    ID VARCHAR(5),
+    name VARCHAR(20),
+    dept_name VARCHAR(20),
+    salary NUMERIC(8,2),
+    PRIMARY KEY (ID),
+    FOREIGN KEY (dept_name) REFERENCES department(dept_name)
+);
+CREATE TABLE course (
+    course_id VARCHAR(8),
+    title VARCHAR(50),
+    dept_name VARCHAR(20),
+    credits NUMERIC(2,0),
+    PRIMARY KEY (course_id),
+    FOREIGN KEY (dept_name) REFERENCES department(dept_name)
+);
+CREATE TABLE section (
+    course_id VARCHAR(8),
+    sec_id VARCHAR(8),
+    semester VARCHAR(6),
+    year NUMERIC(4,0),
+    building VARCHAR(15),
+    room_number VARCHAR(7),
+    time_slot_id VARCHAR(4),
+    PRIMARY KEY (course_id, sec_id, semester, year),
+    FOREIGN KEY (course_id) REFERENCES course(course_id)
+);
+CREATE TABLE teaches (
+    ID VARCHAR(5),
+    course_id VARCHAR(8),
+    sec_id VARCHAR(8),
+    semester VARCHAR(6),
+    year NUMERIC(4,0),
+    PRIMARY KEY (ID, course_id, sec_id, semester, year),
+    FOREIGN KEY (course_id, sec_id, semester, year)
+        REFERENCES section(course_id, sec_id, semester, year),
+    FOREIGN KEY (ID) REFERENCES instructor(ID)
+);
+CREATE TABLE student (
+    ID VARCHAR(5),
+    name VARCHAR(20),
+    dept_name VARCHAR(20),
+    tot_cred NUMERIC(3,0),
+    PRIMARY KEY (ID),
+    FOREIGN KEY (dept_name) REFERENCES department(dept_name)
+);
+CREATE TABLE takes (
+    ID VARCHAR(5),
+    course_id VARCHAR(8),
+    sec_id VARCHAR(8),
+    semester VARCHAR(6),
+    year NUMERIC(4,0),
+    grade VARCHAR(2),
+    PRIMARY KEY (ID, course_id, sec_id, semester, year),
+    FOREIGN KEY (ID) REFERENCES student(ID),
+    FOREIGN KEY (course_id, sec_id, semester, year)
+        REFERENCES section(course_id, sec_id, semester, year)
+);
+CREATE TABLE advisor (
+    s_ID VARCHAR(5),
+    i_ID VARCHAR(5),
+    PRIMARY KEY (s_ID),
+    FOREIGN KEY (s_ID) REFERENCES student(ID),
+    FOREIGN KEY (i_ID) REFERENCES instructor(ID)
+);
+CREATE TABLE prereq (
+    course_id VARCHAR(8),
+    prereq_id VARCHAR(8),
+    PRIMARY KEY (course_id, prereq_id),
+    FOREIGN KEY (course_id) REFERENCES course(course_id),
+    FOREIGN KEY (prereq_id) REFERENCES course(course_id)
+);
+INSERT INTO department VALUES ('Comp. Sci.', 'Taylor', 100000);
+INSERT INTO department VALUES ('Biology', 'Watson', 90000);
+INSERT INTO department VALUES ('Finance', 'Painter', 120000);
+INSERT INTO department VALUES ('Physics', 'Newton', 85000);
+INSERT INTO department VALUES ('History', 'Heritage', 70000);
+
+INSERT INTO instructor VALUES ('10101', 'Srinivasan', 'Comp. Sci.', 65000);
+INSERT INTO instructor VALUES ('12121', 'Wu', 'Finance', 90000);
+INSERT INTO instructor VALUES ('22222', 'Einstein', 'Physics', 95000);
+INSERT INTO instructor VALUES ('32343', 'El Said', 'History', 60000);
+INSERT INTO instructor VALUES ('83821', 'Brandt', 'Comp. Sci.', 92000);
+
+INSERT INTO course VALUES ('CS-101', 'Intro to CS', 'Comp. Sci.', 4);
+INSERT INTO course VALUES ('CS-315', 'Robotics', 'Comp. Sci.', 3);
+INSERT INTO course VALUES ('BIO-101', 'Intro to Bio', 'Biology', 3);
+INSERT INTO course VALUES ('FIN-201', 'Investment', 'Finance', 3);
+
+INSERT INTO section VALUES ('CS-101', '1', 'Fall', 2024, 'Taylor', '3128', 'A');
+INSERT INTO section VALUES ('CS-315', '1', 'Spring', 2025, 'Taylor', '3128', 'B');
+
+INSERT INTO teaches VALUES ('10101', 'CS-101', '1', 'Fall', 2024);
+INSERT INTO teaches VALUES ('83821', 'CS-315', '1', 'Spring', 2025);
+
+INSERT INTO student VALUES ('00128', 'Zhang', 'Comp. Sci.', 102);
+INSERT INTO student VALUES ('12345', 'Shankar', 'Comp. Sci.', 32);
+INSERT INTO student VALUES ('76543', 'Brown', 'Comp. Sci.', 58);
+
+INSERT INTO takes VALUES ('00128', 'CS-101', '1', 'Fall', 2024, 'A');
+INSERT INTO takes VALUES ('12345', 'CS-315', '1', 'Spring', 2025, 'A');
+
+INSERT INTO advisor VALUES ('00128', '10101');
+
+INSERT INTO prereq VALUES ('CS-315', 'CS-101');
+
+ --  DBMS LAB FINAL ---
+ USE University_DB;
+ 
+select name,dept_name
+from instructor
+where salary>20000;
+
+select s.name,t.grade
+from student s
+inner join takes t on s.ID=t.ID
+where s.dept_name='Comp. Sci.';
+
+select dept_name
+from instructor
+group by dept_name
+having avg(salary)>(select avg(salary)
+                      from instructor);
+  
+set sql_safe_updates=0;
+delimiter \\
+create procedure adjust_budget(in p_dept_name varchar(10),in p_percent numeric(5,0))
+begin
+    update department
+    set budget=budget*(p_percent/100)+budget
+    where  dept_name=p_dept_name;
+end \\
+delimiter ;
+call adjust_budget('Biology',5);
+
